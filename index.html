@@ -83,6 +83,8 @@ body{transition:background .5s}#s-start{--lime:#1FE5CF}#s-start h1 em{color:var(
 @media(max-width:760px) and (max-height:700px){body:not(.q):not(.l):not(.r) #bg{height:31%;opacity:1}#s-start .hero{margin:2vh 0 auto}.hero p{font-size:15px;margin:12px 0 18px}h1{font-size:28px}.btn{padding:13px 20px}}
 .bx h3{display:inline-block;background:var(--ink);color:#fff;padding:4px 11px;border-radius:8px;font:800 13px Manrope,sans-serif;letter-spacing:.06em;margin:0 0 8px}.fx h3{background:#fff;color:var(--ink)}
 .tag{font-size:15px;font-weight:800;letter-spacing:.14em}.knob{touch-action:none}.knob.drag{transition:none!important}
+@media(min-width:761px){body:not(.q):not(.l):not(.r) #bg{width:min(50vw,720px)}}
+@media(min-width:761px) and (max-width:1100px) and (orientation:portrait){body:not(.q):not(.l):not(.r) #bg{width:100%;height:42%;top:auto;bottom:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <canvas id="bg"></canvas>
@@ -150,7 +152,12 @@ const CAPS=[[0,"Анализируем твой выбор."],[15,"Анализ�
 
 /* ===== Точечная графика ===== */
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const INF={x:[],y:[],d:[],t:[]},CP=Array.from({length:240},(_,i)=>{const th=i/240*6.2832,q=1+Math.sin(th)**2;return[Math.cos(th)/q,Math.sin(th)*Math.cos(th)/q,th]});
 const SHAPES={
+ infinity:(x,y,t,aw,n)=>{const A=aw*.92,u=x/A,w=y/A;
+  if(INF.x[n]!==x||INF.y[n]!==y){let d=9,tt=0;for(const c of CP){const e=Math.hypot(u-c[0],w-c[1]);if(e<d){d=e;tt=c[2]}}INF.x[n]=x;INF.y[n]=y;INF.d[n]=d;INF.t[n]=tt}
+  const d=INF.d[n],base=Math.pow(cl(1-d/.14),.6),sd=-1.6+3.2*((t*.4167)%1)-u,wave=.25+.75*(sd>=0?Math.exp(-sd/.5):Math.exp(-Math.pow(sd/.09,2)));
+  return cl(base*wave*(1+.22*Math.sin(d*54-t*5.236))*1.2)},
  star:(x,y,t)=>{const r=Math.hypot(x,y),a=Math.atan2(y,x)+t*.25,rs=.26+.34*Math.pow(Math.abs(Math.cos(2.5*a+1.57)),3);const d=rs-r;return d>0?1:cl(1+d/.22)},
  circle:(x,y,t)=>{const d=.6+.03*Math.sin(t*2)-Math.hypot(x,y);return d>0?1:cl(1+d/.25)},
  wave:(x,y,t)=>cl((.5+.5*Math.sin(x*7+y*3+t*1.5))*1.2-.1)*cl(1.3-Math.hypot(x,y)),
@@ -166,7 +173,7 @@ function Dots(cv,step=14,color="#171717"){
  (function loop(){requestAnimationFrame(loop);if(!W)return;t+=.016;k*=.94;c.clearRect(0,0,W,H);c.fillStyle=color;
   const m=Math.min(W,H)/2,f=SHAPES[shape];
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const px=i*step+step/2,py=j*step+step/2,n=j*cols+i;
-   let v=f((px-W/2)/m,(py-H/2)/m,t);const d=Math.hypot(px-mx,py-my);if(d<90)v+=(1-d/90)*.6;
+   let v=f((px-W/2)/m,(py-H/2)/m,t,W/(2*m),n);const d=Math.hypot(px-mx,py-my);if(d<90)v+=(1-d/90)*.6;
    v=Math.min(1,v*(1+k));cur[n]+=(v-cur[n])*.14;const r=cur[n]*step*.48;
    if(r>.5){c.beginPath();c.arc(px,py,r,0,6.283);c.fill()}}})();
  return{set(s,col){shape=s;if(col)color=col},kick(){k=.9}}
@@ -174,7 +181,7 @@ function Dots(cv,step=14,color="#171717"){
 
 /* ===== Логика ===== */
 const $=id=>document.getElementById(id);
-const bg=Dots($("bg"),innerWidth<760?10:14);
+const bg=Dots($("bg"),innerWidth<760?10:14);bg.set("infinity","#1FE5CF");
 const st={p:0,a:QUESTIONS.map(()=>null)};
 function show(id,mode){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));document.body.className=mode}
 
@@ -242,7 +249,7 @@ $("go").onclick=()=>{st.p=0;st.a=QUESTIONS.map(()=>null);renderQ();show("s-q","q
 $("next").onclick=load;matchMedia("(max-width:600px)").addEventListener("change",()=>{if($("s-q").classList.contains("on"))renderQ()});
 $("back").onclick=()=>{st.p--;renderQ();show("s-q","q")};
 $("lnext").onclick=()=>{if(st.p===PAGES.length-1)return result();st.p++;renderQ();show("s-q","q")};
-$("again").onclick=()=>{bg.set("star");show("s-start","")};
+$("again").onclick=()=>{bg.set("infinity","#1FE5CF");show("s-start","")};
 /* неразрывные пробелы после коротких слов (предлогов, союзов) */
 const NB=t=>{let v=t,w;do{w=v;v=v.replace(/(^|[\s\u00A0«(–-])([А-Яа-яЁёA-Za-z]{1,2})\s(?=\S)/g,"$1$2\u00A0")}while(v!==w);return v.replace(/([А-Яа-яЁё])-([А-Яа-яЁё])/g,"$1-\u2060$2")};
 function fixNB(n){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(x.parentNode.closest("script,style"))continue;const v=NB(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}}
